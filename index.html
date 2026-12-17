@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>계산기</title><style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;
+ background:radial-gradient(#65837928 1px,transparent 1px) 0 0/18px 18px,linear-gradient(135deg,#f8f6ec,#cedeD6);
+ color:#243e39;font-family:'Segoe UI',Arial,sans-serif
+}
+.calculator{
+ width:min(100%,386px);min-width:0;padding:24px;border-radius:34px;
+ background:linear-gradient(145deg,#fffdf5,#eeebdf);border:1px solid #fffef8;
+ box-shadow:0 6px #c9c6b8,0 9px 3px #384b4620,0 28px 48px -12px #274b4655
+}
+.top,.top strong,.foot{display:flex;align-items:center}
+.top{justify-content:space-between;padding:0 4px;font-size:10px;letter-spacing:2px;font-weight:700}
+.top strong{font-size:20px;letter-spacing:-.7px}
+.top i{
+ width:24px;height:18px;transform:skew(-18deg);margin-right:10px;
+ background:linear-gradient(90deg,#204f49 28%,transparent 28% 36%,#7eb7a6 36% 64%,transparent 64% 72%,#f67450 72%)
+}
+.screen{
+ margin:20px 0 24px;padding:15px 16px 8px;text-align:right;
+ background:linear-gradient(115deg,#d3e7d7,#b9d6c8);color:#163d36;
+ border-radius:18px;border:2px solid #abb9ab;
+ box-shadow:inset 0 4px 8px #234d4026,0 2px white;
+ font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden
+}
+.expression{height:22px;color:#46655c;font:14px/22px Consolas,monospace;overflow:auto;scrollbar-width:none}
+.display{height:88px;line-height:88px;font-weight:500;letter-spacing:-.04em}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
+button{
+ height:clamp(48px,min(17vw,9dvh),72px);padding:0;border:0;border-radius:18px;
+ background:#fffefa;color:inherit;font:600 28px 'Segoe UI',sans-serif;
+ box-shadow:0 4px var(--edge,#d6d3c7),0 6px 6px #273e3917,inset 0 1px #ffffff66;
+ cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+ transition:transform .1s,box-shadow .1s,background .15s
+}
+.utility{background:#dbe7de;--edge:#b8cbbf;font-size:21px}
+.operator{background:#21564f;--edge:#133e38;color:white;font-size:32px;font-weight:400}
+.selected{background:#98dac3;color:#153d36;--edge:#609b87}
+button[data-key="="]{background:#ff815d;color:#492213;--edge:#d65a37}
+.zero{grid-column:span 2}
+@media(hover:hover){button:hover{transform:translateY(-2px);filter:brightness(.96)}}
+button:active{transform:translateY(3px);box-shadow:0 1px var(--edge,#d6d3c7)}
+button:focus-visible{outline:3px solid #287769;outline-offset:3px}
+.foot{justify-content:center;gap:10px;margin-top:24px;font-size:11px;color:#566861}
+.foot::before,.foot::after{content:'';width:34px;height:1px;background:#c8cec4}
+@media(max-width:380px),(max-height:690px){
+ body{padding:10px 10px 16px}
+ .calculator{padding:16px;border-radius:26px}
+ .keys{gap:10px 8px}
+ button{border-radius:14px}
+ .screen{margin:12px 0 16px;padding:8px 12px}
+ .display{height:72px;line-height:72px}
+ .foot{margin-top:16px}
+}
+@media(max-height:540px){
+ .foot,.top{display:none}
+ .screen{margin-top:0}
+ button{height:40px;font-size:21px}
+}
+</style></head><body><main class="calculator" aria-label="계산기"><header class="top"><strong><i></i>Calculator</strong><span>12 DIGITS</span></header><section class="screen"><div class="expression" id="expression">계산할 숫자를 입력하세요</div><div class="display" id="display" aria-live="polite">0</div></section><div class="keys" id="keys"></div><footer class="foot">키보드 입력 지원</footer></main><script>
+const display=document.querySelector('#display'),keys=document.querySelector('#keys');const labels=['AC','+/−','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];let v='0',a=null,op=null,fresh=true,lastOp=null,lastArg=null;
+for(const k of labels){let b=document.createElement('button');b.textContent=k;b.dataset.key=k;b.className=['AC','+/−','%'].includes(k)?'utility':['÷','×','−','+','='].includes(k)?'operator':k==='0'?'zero':'';b.addEventListener('click',()=>press(k));keys.append(b)}
+function fmt(n){return Number.isFinite(n)?String(Number(n.toPrecision(12))):'Error'}function calc(a,b,o){return o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:a/b}
+function render(){document.getElementById("expression").textContent=op&&a!==null?`${a} ${op} ${fresh?"":v}`:lastOp&&fresh?`= ${v}`:"";let s=v;if(!s.includes('e')&&s!=='Error'){let p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');s=p.join('.')}display.textContent=s;display.style.fontSize='72px';while(display.scrollWidth>display.clientWidth&&parseFloat(display.style.fontSize)>20)display.style.fontSize=(parseFloat(display.style.fontSize)-2)+'px';keys.firstChild.textContent=v==='0'?'AC':'C';for(const b of keys.children)b.classList.toggle('selected',b.dataset.key===op&&fresh)}
+function press(k){if(k==='AC'){if(v!=='0'&&!fresh){v='0';fresh=true}else{v='0';a=null;op=null;fresh=true;lastOp=null;lastArg=null}}else if(/^\d$/.test(k)){if(fresh||v==='Error'){v=k;fresh=false}else if(v.replace(/[-.]/g,'').length<12)v=v==='0'?k:v+k}else if(k==='.'){if(fresh||v==='Error'){v='0.';fresh=false}else if(!v.includes('.')&&!v.includes('e'))v+='.'}else if(k==='+/−'){if(v!=='0'&&v!=='Error'){v=v.startsWith('-')?v.slice(1):'-'+v;fresh=false}}else if(k==='%'){v=fmt((a!==null&&(op==='+'||op==='−')?a*Number(v):Number(v))/100);fresh=false}else if(['+','−','×','÷'].includes(k)){if(v==='Error')return;if(op&&a!==null&&!fresh)v=fmt(calc(a,Number(v),op));a=Number(v);op=k;fresh=true;lastOp=null}else if(k==='='){if(op&&a!==null){lastOp=op;lastArg=Number(v);v=fmt(calc(a,lastArg,op));a=null;op=null}else if(lastOp&&lastArg!==null)v=fmt(calc(Number(v),lastArg,lastOp));fresh=true}render()}
+document.addEventListener('keydown',e=>{const k=({'*':'×','/':'÷','-':'−','Enter':'=','Escape':'AC','Delete':'AC'})[e.key]||e.key;if(labels.includes(k)){e.preventDefault();press(k)}else if(k==='Backspace'&&!fresh){e.preventDefault();v=v.slice(0,-1);if(!v||v==='-')v='0';render()}});window.addEventListener('resize',render);render();
+</script></body></html>
